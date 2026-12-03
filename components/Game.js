@@ -7,6 +7,7 @@ import World from "./World";
 import Player from "./Player";
 import Hud from "./Hud";
 import StartScreen from "./StartScreen";
+import Footer from "./Footer";
 
 const keys = [
   { name: "forward", keys: ["ArrowUp", "KeyW"] },
@@ -42,6 +43,8 @@ export default function Game() {
       ) : (
         <StartScreen ready={ready} onStart={() => setStarted(true)} />
       )}
+
+      <Footer />
     </main>
   );
 }
