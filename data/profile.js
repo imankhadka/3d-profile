@@ -19,7 +19,7 @@ export const profile = {
       label: "Football",
       position: [-14, -2],
       color: "#22c55e",
-      text: "I love watching football. Walk into the ball to kick it!",
+      text: "I love watching football. Come and play in the stadium!",
     },
     {
       id: "anime",

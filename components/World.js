@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { profile } from "../data/profile";
-import { Box, Bike, Bookshelf, Mailbox, Model, Tree } from "./Models";
+import { Box, Bike, Bookshelf, Mailbox, Tree } from "./Models";
+import { play } from "./sound";
 
 const trees = [
   [-20, -18], [-12, -19], [-5, -17], [6, -18], [13, -19], [20, -16],
@@ -36,6 +37,10 @@ function Signboard() {
 function FootballPitch() {
   return (
     <group>
+      <mesh position={[0, 0.45, 0]} castShadow onClick={() => play.kick()}>
+        <icosahedronGeometry args={[0.45, 1]} />
+        <meshStandardMaterial color="white" flatShading />
+      </mesh>
       <Box size={[10, 0.04, 7]} color="#16a34a" position={[0, 0.02, 0]} />
       <Box size={[0.12, 0.02, 7]} color="white" position={[0, 0.05, 0]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
@@ -90,9 +95,7 @@ function RoadTrack() {
         <meshStandardMaterial color="#374151" />
       </mesh>
       <group ref={bike}>
-        <Model path={profile.models.bike}>
-          <Bike />
-        </Model>
+        <Bike />
       </group>
     </group>
   );
@@ -106,7 +109,8 @@ const decorations = {
   contact: <Mailbox />,
 };
 
-export default function World() {
+// sky, lights and ground, used by every level
+export function Scenery() {
   return (
     <>
       <color attach="background" args={["#7dd3fc"]} />
@@ -127,7 +131,13 @@ export default function World() {
         <planeGeometry args={[200, 200]} />
         <meshStandardMaterial color="#86efac" />
       </mesh>
+    </>
+  );
+}
 
+export default function World() {
+  return (
+    <>
       {profile.zones.map((zone) => (
         <group key={zone.id} position={[zone.position[0], 0, zone.position[1]]}>
           {decorations[zone.id]}

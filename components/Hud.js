@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { profile } from "../data/profile";
 import Joystick from "./Joystick";
+import { controls } from "./input";
+import { sound } from "./sound";
 
-export default function Hud({ zone, found }) {
+export default function Hud({ zone, found, riding, stadium, goals, onExit }) {
   const [closed, setClosed] = useState(null);
+  const [muted, setMuted] = useState(sound.muted);
   const total = profile.zones.length;
   const percent = (found.length / total) * 100;
 
@@ -20,6 +23,17 @@ export default function Hud({ zone, found }) {
         <p className="mt-1 text-xs text-slate-300">
           {found.length === total ? "🏆 All zones discovered!" : "Explore with WASD, arrows or joystick"}
         </p>
+        <p className="mt-1 text-xs text-slate-300">Enter: ride bike · Click your character!</p>
+        <button
+          onClick={(e) => {
+            sound.muted = !muted;
+            setMuted(!muted);
+            e.currentTarget.blur();
+          }}
+          className="mt-2 cursor-pointer rounded bg-slate-700 px-2 py-1 text-xs"
+        >
+          {muted ? "🔇 Sound off" : "🔊 Sound on"}
+        </button>
       </div>
 
       {zone && closed !== zone.id && (
@@ -36,6 +50,26 @@ export default function Hud({ zone, found }) {
           ))}
         </div>
       )}
+
+      {stadium && (
+        <div className="absolute right-3 top-3 z-10 rounded-lg bg-slate-900/85 p-3 text-right font-mono text-white">
+          <p className="font-bold">Level 2: Stadium</p>
+          <p className="text-2xl font-black text-yellow-400">⚽ {goals}</p>
+          <button onClick={onExit} className="mt-1 cursor-pointer rounded bg-white px-3 py-1 text-sm font-bold text-slate-900">
+            ← Back to world
+          </button>
+        </div>
+      )}
+
+      <button
+        onClick={(e) => {
+          controls.ride = true;
+          e.currentTarget.blur();
+        }}
+        className="absolute bottom-10 right-4 z-10 cursor-pointer rounded-full bg-orange-500 px-5 py-3 font-bold text-white shadow-lg"
+      >
+        🏍️ {riding ? "Get off" : "Ride"} (Enter)
+      </button>
 
       <Joystick />
     </>

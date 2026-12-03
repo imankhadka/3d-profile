@@ -1,6 +1,7 @@
 // Low-poly models made from simple shapes, so no downloads are needed.
 import { Component, Suspense, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
+import { play } from "./sound";
 
 export function Box({ size, color, ...props }) {
   return (
@@ -39,15 +40,16 @@ export function Model({ path, children }) {
   );
 }
 
-export function Character() {
+export function Character({ angry = false }) {
+  const skin = angry ? "#f87171" : "#f1c27d";
   return (
     <group>
       <Box size={[0.25, 0.5, 0.25]} color="#1e3a8a" position={[-0.18, 0.25, 0]} />
       <Box size={[0.25, 0.5, 0.25]} color="#1e3a8a" position={[0.18, 0.25, 0]} />
       <Box size={[0.7, 0.7, 0.4]} color="#ef4444" position={[0, 0.85, 0]} />
-      <Box size={[0.18, 0.6, 0.2]} color="#f1c27d" position={[-0.45, 0.85, 0]} />
-      <Box size={[0.18, 0.6, 0.2]} color="#f1c27d" position={[0.45, 0.85, 0]} />
-      <Box size={[0.55, 0.5, 0.5]} color="#f1c27d" position={[0, 1.45, 0]} />
+      <Box size={[0.18, 0.6, 0.2]} color={skin} position={[-0.45, 0.85, 0]} />
+      <Box size={[0.18, 0.6, 0.2]} color={skin} position={[0.45, 0.85, 0]} />
+      <Box size={[0.55, 0.5, 0.5]} color={skin} position={[0, 1.45, 0]} />
       <Box size={[0.62, 0.18, 0.58]} color="#111827" position={[0, 1.75, 0]} />
       <Box size={[0.09, 0.09, 0.02]} color="#111827" position={[-0.12, 1.48, 0.26]} />
       <Box size={[0.09, 0.09, 0.02]} color="#111827" position={[0.12, 1.48, 0.26]} />
@@ -57,7 +59,7 @@ export function Character() {
 
 export function Tree({ position }) {
   return (
-    <group position={position}>
+    <group position={position} onClick={(e) => { e.stopPropagation(); play.tree(); }}>
       <Box size={[0.4, 1, 0.4]} color="#78350f" position={[0, 0.5, 0]} />
       <mesh position={[0, 1.9, 0]} castShadow>
         <coneGeometry args={[1, 2.2, 6]} />
@@ -116,6 +118,23 @@ export function Mailbox() {
       <Box size={[0.08, 0.55, 0.08]} color="#facc15" position={[0.65, 1.8, 0]} />
       <Box size={[0.35, 0.25, 0.08]} color="#facc15" position={[0.8, 2, 0]} />
       <Box size={[0.7, 0.08, 0.02]} color="#111827" position={[0, 1.6, 0.36]} />
+    </group>
+  );
+}
+
+// An off-road bike. It also faces the +x direction.
+export function DirtBike() {
+  return (
+    <group>
+      <Wheel x={-0.8} />
+      <Wheel x={0.8} />
+      <Box size={[0.8, 0.35, 0.3]} color="#374151" position={[0, 0.6, 0]} />
+      <Box size={[0.6, 0.3, 0.38]} color="#f97316" position={[0.2, 0.95, 0]} />
+      <Box size={[0.8, 0.14, 0.28]} color="#111827" position={[-0.4, 0.98, 0]} />
+      <Box size={[0.6, 0.08, 0.32]} color="#f97316" position={[-0.9, 1.05, 0]} rotation={[0, 0, -0.2]} />
+      <Box size={[0.55, 0.08, 0.32]} color="#f97316" position={[0.9, 1.05, 0]} rotation={[0, 0, 0.1]} />
+      <Box size={[0.12, 1, 0.12]} color="#9ca3af" position={[0.68, 0.85, 0]} rotation={[0, 0, 0.35]} />
+      <Box size={[0.1, 0.1, 0.85]} color="#111827" position={[0.5, 1.35, 0]} />
     </group>
   );
 }
