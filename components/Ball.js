@@ -1,7 +1,8 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { play } from "./sound";
+import { tracker } from "./input";
 
 const RADIUS = 0.35;
 const GRAVITY = 15;
@@ -130,7 +131,11 @@ export default function Ball({ halfX, halfZ, goalHalf, goalHeight, goalDepth, on
     const friction = Math.pow(onGround ? 0.35 : 0.9, dt);
     v.x *= friction;
     v.z *= friction;
+
+    tracker.ball = [b.position.x, b.position.z]; // for the map
   });
+
+  useEffect(() => () => (tracker.ball = null), []);
 
   return (
     <mesh ref={ball} position={[0, RADIUS, 0]} castShadow onClick={(e) => { e.stopPropagation(); play.kick(); }}>

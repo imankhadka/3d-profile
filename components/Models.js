@@ -168,6 +168,57 @@ export function DirtBike({ wheels }) {
   );
 }
 
+// ---------- the bicycle ----------
+
+function Tube({ length, ...props }) {
+  return <Cylinder top={0.035} bottom={0.035} height={length} color="#0ea5e9" metal={0.4} rough={0.4} segments={8} {...props} />;
+}
+
+// A bicycle facing the +x direction.
+// wheels: collects the wheels so they can spin. pedals: collects the pedals so they can turn.
+export function Bicycle({ wheels, pedals }) {
+  return (
+    <group>
+      {[-0.6, 0.6].map((x, index) => (
+        <group key={x} position={[x, 0.42, 0]} ref={(el) => { if (el && wheels) wheels[index] = el; }}>
+          <mesh castShadow>
+            <torusGeometry args={[0.37, 0.045, 8, 32]} />
+            <meshStandardMaterial color="#1a1a1a" roughness={0.9} />
+          </mesh>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Box key={i} size={[0.012, 0.72, 0.012]} color="#d1d5db" rotation-z={(i * Math.PI) / 8} />
+          ))}
+        </group>
+      ))}
+      <Tube length={0.67} position={[0.225, 0.7, 0]} rotation-z={-0.73} />
+      <Tube length={0.57} position={[-0.075, 0.72, 0]} rotation-z={0.27} />
+      <Tube length={0.57} position={[0.165, 0.96, 0]} rotation-z={Math.PI / 2} />
+      {[-0.06, 0.06].map((z) => (
+        <group key={z}>
+          <Tube length={0.6} position={[-0.3, 0.43, z]} rotation-z={Math.PI / 2} />
+          <Tube length={0.72} position={[-0.36, 0.68, z]} rotation-z={-0.74} />
+          <Tube length={0.6} position={[0.525, 0.71, z]} rotation-z={0.25} />
+        </group>
+      ))}
+      <Tube length={0.25} position={[0.43, 1.07, 0]} />
+      <Cylinder top={0.025} bottom={0.025} height={0.6} color="#111827" position={[0.42, 1.18, 0]} rotation-x={Math.PI / 2} />
+      <Box size={[0.3, 0.07, 0.15]} color="#111827" position={[-0.17, 1.05, 0]} />
+      <group position={[0, 0.45, 0]} ref={(el) => { if (el && pedals) pedals.crank = el; }}>
+        <mesh>
+          <torusGeometry args={[0.1, 0.02, 6, 16]} />
+          <meshStandardMaterial color="#9ca3af" metalness={0.8} roughness={0.3} />
+        </mesh>
+        {[1, -1].map((s) => (
+          <group key={s}>
+            <Box size={[0.03, 0.34, 0.03]} color="#6b7280" position={[0, s * 0.17, s * 0.09]} />
+            <Box size={[0.12, 0.03, 0.1]} color="#111827" position={[0, s * 0.34, s * 0.14]} />
+          </group>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 // ---------- nature ----------
 
 const leafBlobs = [[0, 2.4, 0, 1], [0.65, 2, 0.2, 0.7], [-0.55, 2.1, -0.25, 0.75], [0.1, 3, -0.1, 0.7], [-0.2, 2.2, 0.55, 0.6]];

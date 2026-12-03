@@ -119,6 +119,15 @@ export const play = {
   },
   kick: () => { tone(150, 45, 0.16, "sine", 0, 0.6); noise({ duration: 0.06, freq: 1800, volume: 0.25 }); },
   land: () => noise({ duration: 0.25, freq: 120, q: 0.8, volume: 0.5 }),
+  // "ring ring" bicycle bell
+  bell: () => {
+    [0, 0.18].forEach((d) => {
+      tone(2100, 2050, 0.4, "sine", d, 0.12);
+      tone(2650, 2600, 0.35, "sine", d, 0.06);
+    });
+  },
+  xp: () => tone(880, 1320, 0.12, "triangle", 0, 0.08),
+  levelUp: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.25, "triangle", i * 0.09, 0.1)),
   // starter motor cranking, then a rev
   engineStart: () => {
     [0, 0.14, 0.28].forEach((d) => noise({ duration: 0.12, freq: 180, q: 2, volume: 0.5, delay: d }));

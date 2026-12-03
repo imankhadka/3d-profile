@@ -15,6 +15,9 @@ export const ramps = [
   [rideX - 4.2, rideZ],
 ];
 
+// where the bicycle waits, beside the riding track
+export const cycleSpot = [rideX + 2.5, rideZ - 4.6];
+
 // the same "random" numbers on every visit, so the world never changes
 function randomGenerator(seed) {
   let s = seed;
@@ -34,8 +37,8 @@ function isBusy(x, z, gap = 0) {
 // A floating name tag
 function Label({ position, color, children }) {
   return (
-    <Html position={position} center distanceFactor={14} zIndexRange={[5, 0]}>
-      <div className="pointer-events-none whitespace-nowrap rounded-lg border-2 border-white px-3 py-1 font-bold text-white shadow-lg" style={{ background: color }}>
+    <Html position={position} center zIndexRange={[5, 0]}>
+      <div className="pointer-events-none whitespace-nowrap rounded-lg border-2 border-white px-2 py-0.5 text-sm font-bold text-white shadow-lg" style={{ background: color }}>
         {children}
       </div>
     </Html>

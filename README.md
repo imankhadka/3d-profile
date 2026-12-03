@@ -17,8 +17,12 @@ Then open http://localhost:3000.
 
 - Desktop: WASD or arrow keys
 - Phone or tablet: on-screen joystick
-- Enter (or the Ride button): start the dirt bike and get on, Enter again to get off
+- Enter (or the Ride button): get on the nearest bike, Enter again to get off.
+  The dirt bike starts beside you; the bicycle waits by the riding track.
 - Ride over the wooden bumps on the riding track to jump
+- M, or click the round minimap: open the big map. Zones show "?" until you find them
+- Earn XP and level up by finding zones, scoring goals, jumping ramps and trying new things
+  (the amounts are in `components/xp.js`)
 - Click your character: hello, somersault, jump, angry
 - Click a tree or the ball to hear a sound
 - Walk into the football zone to enter the stadium, then kick the ball into a goal for the crowd to cheer

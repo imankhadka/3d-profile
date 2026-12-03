@@ -30,7 +30,7 @@ export default function StartScreen({ ready, onStart }) {
           ▶ PRESS START
         </button>
       )}
-      <p className="max-w-sm text-xs text-slate-400">WASD / arrows to move · Enter to ride the bike · Click your character · Turn your sound on</p>
+      <p className="max-w-sm text-xs text-slate-400">WASD / arrows to move · Enter to ride · M for map · Click your character · Turn your sound on</p>
     </div>
   );
 }

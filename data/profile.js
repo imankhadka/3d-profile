@@ -6,10 +6,11 @@ export const profile = {
   footerLink: "https://khadka-manish.com.np",
   teamName: "Iman FC", // shown on the stadium scoreboard
 
-  // Each zone: where it is [x, z], its popup text, and optional links.
+  // Each zone: its map icon, where it is [x, z], its popup text, and optional links.
   zones: [
     {
       id: "about",
+      icon: "📋",
       label: "About Me",
       position: [0, -10],
       color: "#f59e0b",
@@ -17,6 +18,7 @@ export const profile = {
     },
     {
       id: "football",
+      icon: "⚽",
       label: "Football",
       position: [-14, -2],
       color: "#22c55e",
@@ -24,6 +26,7 @@ export const profile = {
     },
     {
       id: "anime",
+      icon: "🎌",
       label: "Anime & Manga",
       position: [14, -2],
       color: "#ec4899",
@@ -31,6 +34,7 @@ export const profile = {
     },
     {
       id: "riding",
+      icon: "🏍️",
       label: "Riding",
       position: [-9, 12],
       color: "#3b82f6",
@@ -38,6 +42,7 @@ export const profile = {
     },
     {
       id: "contact",
+      icon: "📬",
       label: "Contact",
       position: [10, 12],
       color: "#ef4444",
