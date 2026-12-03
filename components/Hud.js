@@ -1,0 +1,43 @@
+import { useState } from "react";
+import { profile } from "../data/profile";
+import Joystick from "./Joystick";
+
+export default function Hud({ zone, found }) {
+  const [closed, setClosed] = useState(null);
+  const total = profile.zones.length;
+  const percent = (found.length / total) * 100;
+
+  // forget the closed popup after leaving that zone
+  if (closed && closed !== zone?.id) setClosed(null);
+
+  return (
+    <>
+      <div className="absolute left-3 top-3 z-10 w-56 rounded-lg bg-slate-900/85 p-3 font-mono text-sm text-white">
+        <p className="font-bold">XP: {found.length}/{total} zones</p>
+        <div className="mt-1 h-3 overflow-hidden rounded bg-slate-700">
+          <div className="h-full bg-yellow-400 transition-all duration-500" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="mt-1 text-xs text-slate-300">
+          {found.length === total ? "🏆 All zones discovered!" : "Explore with WASD, arrows or joystick"}
+        </p>
+      </div>
+
+      {zone && closed !== zone.id && (
+        <div className="absolute right-3 top-28 z-10 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border-4 bg-white p-4 text-slate-900 shadow-xl sm:top-3" style={{ borderColor: zone.color }}>
+          <button aria-label="Close" onClick={(e) => { setClosed(zone.id); e.currentTarget.blur(); }} className="float-right cursor-pointer px-1 font-bold">
+            ✕
+          </button>
+          <h2 className="text-lg font-black">{zone.label}</h2>
+          <p className="mt-1">{zone.text}</p>
+          {zone.links?.map((link) => (
+            <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="mt-2 block font-bold text-blue-700 underline">
+              {link.label}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <Joystick />
+    </>
+  );
+}
