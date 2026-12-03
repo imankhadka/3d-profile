@@ -2,7 +2,7 @@
 export const profile = {
   name: "Iman Khadka",
   title: "Beginner Web Developer",
-  footer: "Designed and developed by Iman Khadka",
+  footer: "Designed and developed by MNZ",
 
   // Each zone: where it is [x, z], its popup text, and optional links.
   zones: [
