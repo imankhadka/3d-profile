@@ -3,13 +3,15 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useKeyboardControls } from "@react-three/drei";
 import { profile } from "../data/profile";
 import { controls, joystick } from "./input";
-import { play } from "./sound";
+import { engine, play } from "./sound";
 import { Character, DirtBike, Model } from "./Models";
 
-const WALK_SPEED = 6;
-const BIKE_SPEED = 13;
+const WALK_SPEED = 5;
+const BIKE_SPEED = 14;
 const ZONE_RADIUS = 5;
 const MOUNT_DISTANCE = 2.5; // how close you must be to get on the bike
+const GRAVITY = 20;
+const WHEEL_RADIUS = 0.42;
 
 // Each click on the character does the next one of these
 const actions = [
@@ -19,25 +21,31 @@ const actions = [
   { name: "angry", text: "Grr! 😠", time: 1.4 },
 ];
 
-// limit = [x, z] edges of the area. start = where the player appears.
-export default function Player({ active, start, limit, zones, onZone, onRide }) {
-  const player = useRef();
-  const body = useRef();
-  const bike = useRef();
-  const riding = useRef(false);
+// start = where the player appears. limit = [x, z] edges of the area.
+// zones = places that open a popup. ramps = bumps that launch the bike.
+export default function Player({ active, start, limit, zones, ramps = [], onZone, onRide }) {
+  const player = useRef(); // position and facing
+  const lean = useRef(); // tilts into corners on the bike
+  const body = useRef(); // jumps and somersaults
+  const bike = useRef(); // the parked bike
+  const ridingBike = useRef(); // the bike under you while riding
+  const parts = useRef({}).current; // arms and legs
+  const wheels = useRef([]).current;
+  const move = useRef({ riding: false, vx: 0, vz: 0, y: 0, vy: 0, step: 0, lean: 0 }).current;
   const currentZone = useRef(null);
   const nextAction = useRef(0);
-  const action = useRef(null); // { name, time, elapsed }
+  const action = useRef(null);
   const [speech, setSpeech] = useState(null);
   const [angry, setAngry] = useState(false);
   const [, getKeys] = useKeyboardControls();
   const camera = useThree((state) => state.camera);
 
-  // jump the camera to the player when a level begins
+  // when a level begins: move the camera here; when it ends: stop the engine
   useEffect(() => {
-    camera.position.set(start[0], 9, start[1] + 11);
+    camera.position.set(start[0], 4, start[1] + 9);
     controls.ride = false;
     onRide(false);
+    return () => engine.stop();
   }, []);
 
   // press Enter to get on or off the bike
@@ -64,27 +72,33 @@ export default function Player({ active, start, limit, zones, onZone, onRide }) 
   function toggleRide() {
     const p = player.current;
     const b = bike.current;
-    if (riding.current) {
-      // leave the bike here and step to its side
-      riding.current = false;
-      b.position.copy(p.position);
+    if (move.y > 0) return; // not while in the air
+    if (move.riding) {
+      // park the bike here and step off to the side
+      move.riding = false;
+      b.position.set(p.position.x, 0, p.position.z);
       b.rotation.y = p.rotation.y - Math.PI / 2;
       b.visible = true;
-      p.position.x += Math.cos(p.rotation.y) * 1.3;
-      p.position.z -= Math.sin(p.rotation.y) * 1.3;
+      p.position.x += Math.cos(p.rotation.y) * 1.2;
+      p.position.z -= Math.sin(p.rotation.y) * 1.2;
+      move.vx = 0;
+      move.vz = 0;
+      engine.stop();
     } else {
-      if (p.position.distanceTo(b.position) > MOUNT_DISTANCE) {
+      if (Math.hypot(p.position.x - b.position.x, p.position.z - b.position.z) > MOUNT_DISTANCE) {
         setSpeech("Walk to your bike first!");
         setTimeout(() => setSpeech(null), 1500);
         return;
       }
-      riding.current = true;
-      p.position.copy(b.position);
+      move.riding = true;
+      p.position.set(b.position.x, 0, b.position.z);
       p.rotation.y = b.rotation.y + Math.PI / 2;
       b.visible = false;
+      play.engineStart();
+      engine.start();
     }
-    play.bike();
-    onRide(riding.current);
+    p.userData.riding = move.riding;
+    onRide(move.riding);
   }
 
   useFrame((state, delta) => {
@@ -97,59 +111,121 @@ export default function Player({ active, start, limit, zones, onZone, onRide }) 
       if (active) toggleRide();
     }
 
+    // ---- moving ----
     let x = (k.right ? 1 : 0) - (k.left ? 1 : 0) + joystick.x;
     let z = (k.back ? 1 : 0) - (k.forward ? 1 : 0) + joystick.y;
     const length = Math.hypot(x, z);
-    const moving = active && length > 0.1;
+    if (length > 1) {
+      x /= length;
+      z /= length;
+    }
+    if (!active || length < 0.1) {
+      x = 0;
+      z = 0;
+    }
+    const maxSpeed = move.riding ? BIKE_SPEED : WALK_SPEED;
+    // people start and stop quickly, bikes speed up and slow down gradually
+    const grip = move.riding ? (length > 0.1 ? 1.8 : 2.5) : 12;
+    const blend = 1 - Math.exp(-grip * dt);
+    move.vx += (x * maxSpeed - move.vx) * blend;
+    move.vz += (z * maxSpeed - move.vz) * blend;
+    const speed = Math.hypot(move.vx, move.vz);
+    p.position.x = Math.max(-limit[0], Math.min(limit[0], p.position.x + move.vx * dt));
+    p.position.z = Math.max(-limit[1], Math.min(limit[1], p.position.z + move.vz * dt));
+    p.userData.speed = speed;
 
-    if (moving) {
-      if (length > 1) {
-        x /= length;
-        z /= length;
-      }
-      const speed = riding.current ? BIKE_SPEED : WALK_SPEED;
-      p.position.x = Math.max(-limit[0], Math.min(limit[0], p.position.x + x * speed * dt));
-      p.position.z = Math.max(-limit[1], Math.min(limit[1], p.position.z + z * speed * dt));
-      p.rotation.y = Math.atan2(x, z);
+    // turn smoothly to face the way we are going
+    let turn = 0;
+    if (speed > 0.3) {
+      const target = Math.atan2(move.vx, move.vz);
+      const diff = Math.atan2(Math.sin(target - p.rotation.y), Math.cos(target - p.rotation.y));
+      turn = diff * Math.min(1, dt * (move.riding ? 6 : 12));
+      p.rotation.y += turn;
     }
 
-    // animate the character
-    const g = body.current;
-    let y = 0;
-    let spin = 0;
+    // lean into corners on the bike
+    const leanTarget = move.riding ? Math.max(-0.5, Math.min(0.5, (-turn / dt) * 0.12 * Math.min(speed / 6, 1))) : 0;
+    move.lean += (leanTarget - move.lean) * (1 - Math.exp(-8 * dt));
+    lean.current.rotation.z = move.lean;
+
+    // ---- ramps and gravity ----
+    if (move.riding && move.y === 0 && speed > 6) {
+      for (const [rx, rz] of ramps) {
+        if (Math.hypot(p.position.x - rx, p.position.z - rz) < 1) {
+          move.vy = 5 + speed * 0.25;
+          play.jump();
+        }
+      }
+    }
+    if (move.y > 0 || move.vy > 0) {
+      move.vy -= GRAVITY * dt;
+      move.y += move.vy * dt;
+      if (move.y <= 0) {
+        move.y = 0;
+        move.vy = 0;
+        play.land();
+      }
+    }
+    p.position.y = move.y;
+
+    // ---- bike ----
+    ridingBike.current.visible = move.riding;
+    if (move.riding) {
+      for (const wheel of wheels) wheel.rotation.z -= (speed * dt) / WHEEL_RADIUS;
+      engine.speed(speed / BIKE_SPEED);
+    }
+
+    // ---- animating the character ----
+    move.step += move.riding ? 0 : speed * dt * 2.4;
+    const walk = move.riding ? 0 : Math.min(speed / WALK_SPEED, 1);
+    const swing = Math.sin(move.step) * walk * 0.8;
+    let bodyY = move.riding ? 0.3 : Math.abs(Math.sin(move.step)) * 0.08 * walk;
+    let spin = move.riding ? 0.15 : 0;
     let shake = 0;
-    if (riding.current) y = 0.35;
-    else if (moving) y = Math.abs(Math.sin(state.clock.elapsedTime * 12)) * 0.15;
+    if (parts.legA) {
+      parts.legA.rotation.x = move.riding ? -1.3 : swing;
+      parts.legB.rotation.x = move.riding ? -1.3 : -swing;
+      parts.armA.rotation.set(move.riding ? -1.1 : -swing * 0.8, 0, 0);
+      parts.armB.rotation.set(move.riding ? -1.1 : swing * 0.8, 0, 0);
+    }
 
     const a = action.current;
     if (a) {
       a.elapsed += dt;
       const t = Math.min(a.elapsed / a.time, 1);
-      if (a.name === "jump") y += Math.sin(t * Math.PI) * 1.8;
+      if (a.name === "jump") bodyY += Math.sin(t * Math.PI) * 1.6;
       if (a.name === "flip") {
-        y += Math.sin(t * Math.PI) * 2;
-        spin = t * Math.PI * 2;
+        bodyY += Math.sin(t * Math.PI) * 2;
+        spin += t * Math.PI * 2;
       }
-      if (a.name === "angry") shake = Math.sin(a.elapsed * 40) * 0.1;
-      if (a.name === "hello") y += Math.abs(Math.sin(t * Math.PI * 3)) * 0.25;
+      if (a.name === "hello" && parts.armA) parts.armA.rotation.z = 2.7 + Math.sin(a.elapsed * 14) * 0.35;
+      if (a.name === "angry") {
+        shake = Math.sin(a.elapsed * 40) * 0.08;
+        if (parts.armA) {
+          parts.armA.rotation.x = -1.3 + shake * 3;
+          parts.armB.rotation.x = -1.3 - shake * 3;
+        }
+      }
       if (t === 1) {
         action.current = null;
         setSpeech(null);
         setAngry(false);
       }
     }
-    g.position.set(shake, y + 1, 0); // +1 so the somersault spins around the middle
-    g.rotation.x = spin;
+    body.current.position.set(shake, bodyY + 1, move.riding ? -0.3 : 0); // +1 so a somersault spins around the middle
+    body.current.rotation.x = spin;
 
-    // camera follows the player (further away on tall phone screens)
-    const zoom = state.size.width < state.size.height ? 1.5 : 1;
-    const follow = 1 - Math.pow(0.002, dt);
+    // ---- camera follows from behind (further back on tall phone screens) ----
+    const phone = state.size.width < state.size.height;
+    const back = (move.riding ? 11 : 9) * (phone ? 1.4 : 1);
+    const high = (move.riding ? 4.6 : 4) * (phone ? 1.3 : 1);
+    const follow = 1 - Math.exp(-5 * dt);
     camera.position.x += (p.position.x - camera.position.x) * follow;
-    camera.position.y += (9 * zoom - camera.position.y) * follow;
-    camera.position.z += (p.position.z + 11 * zoom - camera.position.z) * follow;
-    camera.lookAt(camera.position.x, 0, camera.position.z - 11 * zoom);
+    camera.position.y += (high + move.y * 0.5 - camera.position.y) * follow;
+    camera.position.z += (p.position.z + back - camera.position.z) * follow;
+    camera.lookAt(camera.position.x, 1.2, camera.position.z - back - 3);
 
-    // which zone are we in?
+    // ---- which zone are we in? ----
     const zone = active
       ? zones.find((item) => Math.hypot(p.position.x - item.position[0], p.position.z - item.position[1]) < ZONE_RADIUS) || null
       : null;
@@ -162,14 +238,20 @@ export default function Player({ active, start, limit, zones, onZone, onRide }) 
   return (
     <>
       <group ref={player} name="player" position={[start[0], 0, start[1]]}>
-        <group ref={body} position={[0, 1, 0]} onClick={clickCharacter}>
-          <group position={[0, -1, 0]}>
-            <Model path={profile.models.player}>
-              <Character angry={angry} />
+        <group ref={lean}>
+          <group ref={body} position={[0, 1, 0]} onClick={clickCharacter}>
+            <group position={[0, -1, 0]}>
+              <Model path={profile.models.player}>
+                <Character angry={angry} parts={parts} />
+              </Model>
+            </group>
+          </group>
+          <group ref={ridingBike} visible={false} rotation={[0, -Math.PI / 2, 0]}>
+            <Model path={profile.models.bike}>
+              <DirtBike wheels={wheels} />
             </Model>
           </group>
         </group>
-        <RidingBike riding={riding} />
         {speech && (
           <Html position={[0, 3, 0]} center zIndexRange={[8, 0]}>
             <div className="pointer-events-none whitespace-nowrap rounded-xl bg-white px-3 py-1 font-bold text-slate-900 shadow-lg">{speech}</div>
@@ -177,25 +259,12 @@ export default function Player({ active, start, limit, zones, onZone, onRide }) 
         )}
       </group>
 
-      {/* the parked dirt bike */}
+      {/* the parked dirt bike, waiting beside you */}
       <group ref={bike} position={[start[0] + 1.8, 0, start[1]]} rotation={[0, Math.PI / 2, 0]}>
         <Model path={profile.models.bike}>
           <DirtBike />
         </Model>
       </group>
     </>
-  );
-}
-
-// the bike under the player while riding
-function RidingBike({ riding }) {
-  const ref = useRef();
-  useFrame(() => (ref.current.visible = riding.current));
-  return (
-    <group ref={ref} visible={false} rotation={[0, -Math.PI / 2, 0]}>
-      <Model path={profile.models.bike}>
-        <DirtBike />
-      </Model>
-    </group>
   );
 }

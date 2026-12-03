@@ -1,24 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { profile } from "../data/profile";
 import Joystick from "./Joystick";
 import { controls } from "./input";
 import { sound } from "./sound";
 
-export default function Hud({ zone, found, riding, stadium, goals, onExit }) {
+export default function Hud({ zone, found, riding, stadium, goals, goalTime, onExit }) {
   const [closed, setClosed] = useState(null);
   const [muted, setMuted] = useState(sound.muted);
+  const [cheering, setCheering] = useState(false);
   const total = profile.zones.length;
   const percent = (found.length / total) * 100;
 
   // forget the closed popup after leaving that zone
   if (closed && closed !== zone?.id) setClosed(null);
 
+  // show "GOOOAL!" for a moment after each goal
+  useEffect(() => {
+    if (!goalTime) return;
+    setCheering(true);
+    const timer = setTimeout(() => setCheering(false), 2500);
+    return () => clearTimeout(timer);
+  }, [goalTime]);
+
   return (
     <>
-      <div className="absolute left-3 top-3 z-10 w-56 rounded-lg bg-slate-900/85 p-3 font-mono text-sm text-white">
+      <div className="absolute left-3 top-3 z-10 w-56 rounded-xl bg-slate-900/80 p-3 font-mono text-sm text-white shadow-lg backdrop-blur">
         <p className="font-bold">XP: {found.length}/{total} zones</p>
         <div className="mt-1 h-3 overflow-hidden rounded bg-slate-700">
-          <div className="h-full bg-yellow-400 transition-all duration-500" style={{ width: `${percent}%` }} />
+          <div className="h-full bg-linear-to-r from-yellow-300 to-orange-500 transition-all duration-500" style={{ width: `${percent}%` }} />
         </div>
         <p className="mt-1 text-xs text-slate-300">
           {found.length === total ? "🏆 All zones discovered!" : "Explore with WASD, arrows or joystick"}
@@ -52,12 +61,18 @@ export default function Hud({ zone, found, riding, stadium, goals, onExit }) {
       )}
 
       {stadium && (
-        <div className="absolute right-3 top-3 z-10 rounded-lg bg-slate-900/85 p-3 text-right font-mono text-white">
+        <div className="absolute right-3 top-3 z-10 rounded-xl bg-slate-900/80 p-3 text-right font-mono text-white shadow-lg backdrop-blur">
           <p className="font-bold">Level 2: Stadium</p>
           <p className="text-2xl font-black text-yellow-400">⚽ {goals}</p>
           <button onClick={onExit} className="mt-1 cursor-pointer rounded bg-white px-3 py-1 text-sm font-bold text-slate-900">
             ← Back to world
           </button>
+        </div>
+      )}
+
+      {cheering && (
+        <div className="pointer-events-none absolute inset-x-0 top-1/4 z-20 text-center">
+          <p className="animate-bounce text-6xl font-black text-yellow-300 drop-shadow-[0_4px_0_rgba(0,0,0,0.6)] sm:text-8xl">GOOOAL! ⚽</p>
         </div>
       )}
 

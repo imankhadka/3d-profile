@@ -1,16 +1,49 @@
-// Low-poly models made from simple shapes, so no downloads are needed.
+// Low-poly 3D models made from simple shapes, so nothing needs downloading.
+// Change the colours and sizes freely.
 import { Component, Suspense, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
 import { play } from "./sound";
 
-export function Box({ size, color, ...props }) {
+// ---------- basic shapes ----------
+
+export function Box({ size, color, rough = 0.8, ...props }) {
   return (
     <mesh castShadow receiveShadow {...props}>
       <boxGeometry args={size} />
-      <meshStandardMaterial color={color} />
+      <meshStandardMaterial color={color} roughness={rough} />
     </mesh>
   );
 }
+
+export function Sphere({ radius, color, rough = 0.7, ...props }) {
+  return (
+    <mesh castShadow receiveShadow {...props}>
+      <sphereGeometry args={[radius, 20, 14]} />
+      <meshStandardMaterial color={color} roughness={rough} />
+    </mesh>
+  );
+}
+
+export function Cylinder({ top, bottom, height, color, segments = 12, metal = 0, rough = 0.8, ...props }) {
+  return (
+    <mesh castShadow receiveShadow {...props}>
+      <cylinderGeometry args={[top, bottom, height, segments]} />
+      <meshStandardMaterial color={color} metalness={metal} roughness={rough} />
+    </mesh>
+  );
+}
+
+function Capsule({ radius, length, color, ...props }) {
+  return (
+    <mesh castShadow {...props}>
+      <capsuleGeometry args={[radius, length, 6, 12]} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>
+  );
+}
+
+// ---------- your own .glb models (see README) ----------
 
 function Glb({ path }) {
   const { scene } = useGLTF(path);
@@ -40,58 +73,151 @@ export function Model({ path, children }) {
   );
 }
 
-export function Character({ angry = false }) {
-  const skin = angry ? "#f87171" : "#f1c27d";
+// ---------- the player ----------
+
+// parts: an object that collects the arms and legs so Player.js can animate them
+export function Character({ angry = false, parts = {} }) {
+  const skin = angry ? "#e88080" : "#f1c27d";
+  const keep = (name) => (el) => {
+    if (el) parts[name] = el;
+  };
   return (
     <group>
-      <Box size={[0.25, 0.5, 0.25]} color="#1e3a8a" position={[-0.18, 0.25, 0]} />
-      <Box size={[0.25, 0.5, 0.25]} color="#1e3a8a" position={[0.18, 0.25, 0]} />
-      <Box size={[0.7, 0.7, 0.4]} color="#ef4444" position={[0, 0.85, 0]} />
-      <Box size={[0.18, 0.6, 0.2]} color={skin} position={[-0.45, 0.85, 0]} />
-      <Box size={[0.18, 0.6, 0.2]} color={skin} position={[0.45, 0.85, 0]} />
-      <Box size={[0.55, 0.5, 0.5]} color={skin} position={[0, 1.45, 0]} />
-      <Box size={[0.62, 0.18, 0.58]} color="#111827" position={[0, 1.75, 0]} />
-      <Box size={[0.09, 0.09, 0.02]} color="#111827" position={[-0.12, 1.48, 0.26]} />
-      <Box size={[0.09, 0.09, 0.02]} color="#111827" position={[0.12, 1.48, 0.26]} />
+      {/* legs swing from the hips */}
+      {[["legA", 0.15], ["legB", -0.15]].map(([name, x]) => (
+        <group key={name} ref={keep(name)} position={[x, 0.85, 0]}>
+          <Capsule radius={0.11} length={0.5} color="#1e3a8a" position={[0, -0.38, 0]} />
+          <Box size={[0.2, 0.14, 0.34]} color="#f8fafc" position={[0, -0.8, 0.05]} />
+        </group>
+      ))}
+      <Cylinder top={0.27} bottom={0.29} height={0.3} color="#1f2937" position={[0, 0.92, 0]} />
+      <Capsule radius={0.27} length={0.35} color="#ef4444" position={[0, 1.3, 0]} />
+      <Box size={[0.3, 0.06, 0.02]} color="#ffffff" position={[0, 1.42, 0.275]} />
+
+      {/* arms swing from the shoulders */}
+      {[["armA", 0.36], ["armB", -0.36]].map(([name, x]) => (
+        <group key={name} ref={keep(name)} position={[x, 1.6, 0]}>
+          <Capsule radius={0.09} length={0.2} color="#ef4444" position={[0, -0.12, 0]} />
+          <Capsule radius={0.075} length={0.35} color={skin} position={[0, -0.42, 0]} />
+          <Sphere radius={0.09} color={skin} position={[0, -0.68, 0]} />
+        </group>
+      ))}
+
+      <Cylinder top={0.09} bottom={0.1} height={0.18} color={skin} position={[0, 1.78, 0]} />
+      <group position={[0, 2.05, 0]}>
+        <Sphere radius={0.27} color={skin} />
+        <mesh position={[0, 0.03, -0.02]} rotation-x={-0.35} castShadow>
+          <sphereGeometry args={[0.29, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.45]} />
+          <meshStandardMaterial color="#1c1917" side={THREE.DoubleSide} roughness={0.9} />
+        </mesh>
+        {[0.1, -0.1].map((x) => (
+          <Sphere key={x} radius={0.04} color="#111827" position={[x, 0.02, 0.245]} />
+        ))}
+        {[[0.1, 1], [-0.1, -1]].map(([x, side]) => (
+          <Box key={x} size={[0.12, 0.03, 0.03]} color="#1c1917" position={[x, 0.11, 0.25]} rotation-z={angry ? side * 0.45 : 0} />
+        ))}
+        <Box size={[angry ? 0.1 : 0.12, 0.03, 0.03]} color={angry ? "#7f1d1d" : "#9a3412"} position={[0, -0.12, 0.245]} />
+        {[0.27, -0.27].map((x) => (
+          <Sphere key={x} radius={0.06} color={skin} position={[x, 0, 0]} />
+        ))}
+      </group>
     </group>
   );
 }
 
-export function Tree({ position }) {
+// ---------- the dirt bike ----------
+
+function Wheel({ x, index, wheels }) {
   return (
-    <group position={position} onClick={(e) => { e.stopPropagation(); play.tree(); }}>
-      <Box size={[0.4, 1, 0.4]} color="#78350f" position={[0, 0.5, 0]} />
-      <mesh position={[0, 1.9, 0]} castShadow>
-        <coneGeometry args={[1, 2.2, 6]} />
-        <meshStandardMaterial color="#15803d" flatShading />
+    <group position={[x, 0.42, 0]} ref={(el) => { if (el && wheels) wheels[index] = el; }}>
+      <mesh castShadow>
+        <torusGeometry args={[0.31, 0.11, 10, 28]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.95} />
       </mesh>
+      <Cylinder top={0.07} bottom={0.07} height={0.2} color="#9ca3af" metal={0.8} rough={0.3} rotation-x={Math.PI / 2} />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <Box key={i} size={[0.02, 0.58, 0.02]} color="#d1d5db" rotation-z={(i * Math.PI) / 6} />
+      ))}
     </group>
   );
 }
 
-function Wheel({ x }) {
+// A motocross bike facing the +x direction.
+// wheels: an array that collects the wheels so they can spin.
+export function DirtBike({ wheels }) {
+  const orange = "#f97316";
+  const chrome = { metal: 0.8, rough: 0.3 };
   return (
-    <mesh position={[x, 0.45, 0]} castShadow>
-      <torusGeometry args={[0.35, 0.13, 8, 14]} />
-      <meshStandardMaterial color="#111827" />
+    <group>
+      <Wheel x={-0.8} index={0} wheels={wheels} />
+      <Wheel x={0.8} index={1} wheels={wheels} />
+      <Box size={[0.5, 0.35, 0.28]} color="#374151" position={[0, 0.58, 0]} />
+      <Cylinder top={0.05} bottom={0.05} height={0.85} color="#c0c4cc" {...chrome} position={[-0.4, 0.5, 0.05]} rotation-z={-1.4} />
+      <Box size={[0.6, 0.3, 0.42]} color={orange} rough={0.4} position={[0.22, 1, 0]} />
+      <Box size={[0.9, 0.12, 0.3]} color="#111827" position={[-0.38, 1.08, 0]} />
+      <Box size={[0.75, 0.07, 0.26]} color={orange} rough={0.4} position={[-0.95, 1.05, 0]} rotation-z={-0.25} />
+      <Box size={[0.55, 0.06, 0.2]} color={orange} rough={0.4} position={[0.85, 0.92, 0]} rotation-z={0.15} />
+      {[-0.11, 0.11].map((z) => (
+        <Cylinder key={z} top={0.04} bottom={0.045} height={0.85} color="#d1d5db" {...chrome} position={[0.68, 0.8, z]} rotation-z={0.35} />
+      ))}
+      <Cylinder top={0.03} bottom={0.03} height={0.8} color="#111827" position={[0.55, 1.22, 0]} rotation-x={Math.PI / 2} />
+      <Box size={[0.05, 0.28, 0.32]} color="#f8fafc" position={[0.78, 1.08, 0]} rotation-z={0.35} />
+      <Cylinder top={0.065} bottom={0.05} height={0.75} color="#9ca3af" {...chrome} position={[-0.55, 0.85, -0.2]} rotation-z={1.3} />
+      <Cylinder top={0.04} bottom={0.04} height={0.45} color="#facc15" position={[-0.25, 0.85, 0]} rotation-z={0.6} />
+    </group>
+  );
+}
+
+// ---------- nature ----------
+
+const leafBlobs = [[0, 2.4, 0, 1], [0.65, 2, 0.2, 0.7], [-0.55, 2.1, -0.25, 0.75], [0.1, 3, -0.1, 0.7], [-0.2, 2.2, 0.55, 0.6]];
+
+// kind: "round" or "pine". Click a tree to hear it.
+export function Tree({ position, scale = 1, kind = "round", color = "#3f8f3a" }) {
+  const pine = kind === "pine";
+  return (
+    <group position={position} scale={scale} onClick={(e) => { e.stopPropagation(); play.tree(); }}>
+      <Cylinder top={0.14} bottom={0.24} height={pine ? 1.2 : 2} color="#6b4423" segments={7} position={[0, pine ? 0.6 : 1, 0]} />
+      {pine
+        ? [[1.3, 1.25, 1.7], [2.3, 0.95, 1.5], [3.15, 0.6, 1.2]].map(([y, r, h]) => (
+            <mesh key={y} position={[0, y, 0]} castShadow receiveShadow>
+              <coneGeometry args={[r, h, 8]} />
+              <meshStandardMaterial color="#1f6b3a" flatShading />
+            </mesh>
+          ))
+        : leafBlobs.map(([x, y, z, r]) => (
+            <mesh key={`${x},${y}`} position={[x, y, z]} castShadow receiveShadow>
+              <icosahedronGeometry args={[r, 1]} />
+              <meshStandardMaterial color={color} flatShading roughness={0.9} />
+            </mesh>
+          ))}
+    </group>
+  );
+}
+
+export function Rock({ position, scale = 1 }) {
+  return (
+    <mesh position={position} scale={[scale, scale * 0.7, scale]} rotation-y={scale * 3} castShadow receiveShadow>
+      <dodecahedronGeometry args={[0.6, 0]} />
+      <meshStandardMaterial color="#8a8f98" flatShading />
     </mesh>
   );
 }
 
-// The bike faces the +x direction.
-export function Bike() {
+export function Bush({ position, scale = 1, color = "#3c8d2f" }) {
   return (
-    <group>
-      <Wheel x={-0.75} />
-      <Wheel x={0.75} />
-      <Box size={[1.3, 0.35, 0.35]} color="#2563eb" position={[0, 0.75, 0]} />
-      <Box size={[0.6, 0.15, 0.3]} color="#111827" position={[-0.3, 1, 0]} />
-      <Box size={[0.12, 0.8, 0.12]} color="#9ca3af" position={[0.65, 0.85, 0]} rotation={[0, 0, 0.35]} />
-      <Box size={[0.1, 0.1, 0.8]} color="#111827" position={[0.5, 1.25, 0]} />
-      <Box size={[0.18, 0.18, 0.18]} color="#fde047" position={[0.75, 1.05, 0]} />
+    <group position={position} scale={scale}>
+      {[[0, 0.35, 0, 0.5], [0.4, 0.3, 0.1, 0.38], [-0.35, 0.28, 0.05, 0.36]].map(([x, y, z, r]) => (
+        <mesh key={x} position={[x, y, z]} castShadow receiveShadow>
+          <icosahedronGeometry args={[r, 1]} />
+          <meshStandardMaterial color={color} flatShading />
+        </mesh>
+      ))}
     </group>
   );
 }
+
+// ---------- buildings and props ----------
 
 export function Bookshelf() {
   const colors = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
@@ -110,11 +236,11 @@ export function Bookshelf() {
   );
 }
 
-export function Mailbox() {
+export function Mailbox(props) {
   return (
-    <group>
+    <group {...props}>
       <Box size={[0.2, 1.2, 0.2]} color="#78350f" position={[0, 0.6, 0]} />
-      <Box size={[1.2, 0.7, 0.7]} color="#dc2626" position={[0, 1.5, 0]} />
+      <Box size={[1.2, 0.7, 0.7]} color="#dc2626" rough={0.4} position={[0, 1.5, 0]} />
       <Box size={[0.08, 0.55, 0.08]} color="#facc15" position={[0.65, 1.8, 0]} />
       <Box size={[0.35, 0.25, 0.08]} color="#facc15" position={[0.8, 2, 0]} />
       <Box size={[0.7, 0.08, 0.02]} color="#111827" position={[0, 1.6, 0.36]} />
@@ -122,19 +248,45 @@ export function Mailbox() {
   );
 }
 
-// An off-road bike. It also faces the +x direction.
-export function DirtBike() {
+// a Japanese gate
+export function Torii(props) {
   return (
-    <group>
-      <Wheel x={-0.8} />
-      <Wheel x={0.8} />
-      <Box size={[0.8, 0.35, 0.3]} color="#374151" position={[0, 0.6, 0]} />
-      <Box size={[0.6, 0.3, 0.38]} color="#f97316" position={[0.2, 0.95, 0]} />
-      <Box size={[0.8, 0.14, 0.28]} color="#111827" position={[-0.4, 0.98, 0]} />
-      <Box size={[0.6, 0.08, 0.32]} color="#f97316" position={[-0.9, 1.05, 0]} rotation={[0, 0, -0.2]} />
-      <Box size={[0.55, 0.08, 0.32]} color="#f97316" position={[0.9, 1.05, 0]} rotation={[0, 0, 0.1]} />
-      <Box size={[0.12, 1, 0.12]} color="#9ca3af" position={[0.68, 0.85, 0]} rotation={[0, 0, 0.35]} />
-      <Box size={[0.1, 0.1, 0.85]} color="#111827" position={[0.5, 1.35, 0]} />
+    <group {...props}>
+      {[-1.5, 1.5].map((x) => (
+        <Cylinder key={x} top={0.16} bottom={0.2} height={3.2} color="#dc2626" position={[x, 1.6, 0]} />
+      ))}
+      <Box size={[4.4, 0.25, 0.35]} color="#111827" position={[0, 3.3, 0]} />
+      <Box size={[3.8, 0.22, 0.3]} color="#dc2626" position={[0, 2.7, 0]} />
+    </group>
+  );
+}
+
+export function Lantern(props) {
+  return (
+    <group {...props}>
+      <Cylinder top={0.05} bottom={0.06} height={1.6} color="#292524" position={[0, 0.8, 0]} />
+      <mesh position={[0, 1.85, 0]} castShadow>
+        <cylinderGeometry args={[0.25, 0.25, 0.5, 10]} />
+        <meshStandardMaterial color="#ef4444" emissive="#f97316" emissiveIntensity={0.8} />
+      </mesh>
+      <Box size={[0.4, 0.06, 0.4]} color="#292524" position={[0, 2.13, 0]} />
+    </group>
+  );
+}
+
+export function House(props) {
+  return (
+    <group {...props}>
+      <Box size={[4, 2.6, 3]} color="#fef3c7" position={[0, 1.3, 0]} />
+      <mesh position={[0, 3.4, 0]} rotation-y={Math.PI / 4} castShadow>
+        <coneGeometry args={[3.3, 1.6, 4]} />
+        <meshStandardMaterial color="#b91c1c" flatShading />
+      </mesh>
+      <Box size={[0.9, 1.6, 0.1]} color="#7c2d12" position={[0, 0.8, 1.52]} />
+      {[-1.3, 1.3].map((x) => (
+        <Box key={x} size={[0.8, 0.7, 0.1]} color="#93c5fd" rough={0.2} position={[x, 1.5, 1.52]} />
+      ))}
+      <Box size={[0.5, 1, 0.5]} color="#78716c" position={[1.2, 3.6, -0.5]} />
     </group>
   );
 }

@@ -17,22 +17,26 @@ Then open http://localhost:3000.
 
 - Desktop: WASD or arrow keys
 - Phone or tablet: on-screen joystick
-- Enter (or the Ride button): get on or off the dirt bike
+- Enter (or the Ride button): start the dirt bike and get on, Enter again to get off
+- Ride over the wooden bumps on the riding track to jump
 - Click your character: hello, somersault, jump, angry
-- Click a tree or a ball to hear a sound
-- Reach the football zone to enter the stadium, then walk or ride into the ball to score
+- Click a tree or the ball to hear a sound
+- Walk into the football zone to enter the stadium, then kick the ball into a goal for the crowd to cheer
 - Visit all five zones to fill the XP bar
 
 ## Edit it
 
 | What | Where |
 | --- | --- |
-| Text, links, zone positions | `data/profile.js` |
-| Shapes of the models | `components/Models.js` |
-| Layout of each zone | `components/World.js` |
+| Text, links, zone positions, footer, team name | `data/profile.js` |
+| Shapes of the character, bike, trees and buildings | `components/Models.js` |
+| The open world and each zone | `components/World.js` |
+| Soccer stadium, crowd and confetti | `components/Stadium.js` |
+| Ball physics | `components/Ball.js` |
 | Walking and bike speed, character actions, camera | `components/Player.js` |
 | Sound effects | `components/sound.js` |
-| Soccer stadium | `components/Stadium.js` |
+
+All sounds are generated in code, so there are no audio files.
 
 ## Using downloaded models
 

@@ -4,6 +4,7 @@ export const profile = {
   title: "Beginner Web Developer",
   footer: "Designed and developed by MNZ",
   footerLink: "https://khadka-manish.com.np",
+  teamName: "Iman FC", // shown on the stadium scoreboard
 
   // Each zone: where it is [x, z], its popup text, and optional links.
   zones: [
@@ -33,7 +34,7 @@ export const profile = {
       label: "Riding",
       position: [-9, 12],
       color: "#3b82f6",
-      text: "Riding is one of my favourite hobbies.",
+      text: "Riding is one of my favourite hobbies. Press Enter by your dirt bike and jump the ramps!",
     },
     {
       id: "contact",
